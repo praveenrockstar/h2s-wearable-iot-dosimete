@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>H2S Industrial Exposure Dosimeter & Multi-Worker Telemetry</title>
+
+  <!-- PWA & Native Offline APK Meta Configuration -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0F172A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <!-- Mobile App Interface Stylesheet with Cache-Buster -->
+  <link rel="stylesheet" href="style.css?v=20.0">
+</head>
+<body>
+
+  <div class="app-wrapper">
+    <!-- Native Mobile Appbar (Header) -->
+    <header class="app-header">
+      <div class="brand-section">
+        <div class="brand-logo-icon">H₂S</div>
+        <div class="brand-info">
+          <h1>
+            Dose Reader Pro
+            <span class="brand-badge">DGMS</span>
+          </h1>
+          <div class="sub">Optical Dosimetry Engine</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Interactive Role Badge Pill -->
+        <div id="headerRoleTag" class="role-indicator-pill role-pill-worker" onclick="openAdminLoginModal()" title="Tap to Switch Role">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span id="headerRoleText">Verify ID</span>
+        </div>
+
+        <!-- Admin Portal Switch Button -->
+        <button type="button" id="adminPortalToggleBtn" class="btn-header-tool" onclick="handleAdminHeaderBtnClick()" title="Safety Admin">
+          🛡️ Admin
+        </button>
+
+        <!-- Enroll New Worker Face / Pass -->
+        <button type="button" id="headerEnrollFaceBtn" class="btn-header-tool" onclick="openFaceEnrollmentModal()" title="Enroll Worker Face">
+          ➕ Enroll
+        </button>
+      </div>
+    </header>
+
+    <!-- ==========================================
+         SCREEN 1: INGESTION, BIOMETRIC PASS & MULTI-WORKER TIMERS
+         ========================================== -->
+    <main id="scan-screen" class="screen-view active">
+
+      <!-- IoT Edge-to-Cloud Telemetry Gateway Status Bar -->
+      <div id="iotCloudStatusBar" class="iot-cloud-bar">
+        <div class="iot-cloud-bar-left">
+          <span id="iotStatusDot" class="iot-dot dot-online"></span>
+          <div style="display: flex; flex-direction: column;">
+            <span id="iotStatusTitle" style="font-size: 0.74rem; font-weight: 800; color: var(--text-primary);">☁️ IoT Cloud Gateway Ready</span>
+            <span id="iotStatusSub" style="font-size: 0.64rem; color: var(--text-secondary); font-family: var(--font-mono);">Channel: kec-h2s-plant-01 • Outbox: 0</span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <button type="button" id="quickSyncCloudBtn" class="btn-iot-mini" title="Sync Queued Telemetry to Cloud">
+            🔄 Sync
+          </button>
+          <button type="button" id="openCloudConfigBtn" class="btn-iot-mini" title="Configure Cloud Storage">
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      <!-- Digital Worker Safety Pass Card (with Biometric Face ID) -->
+      <div class="digital-id-pass">
+        <div class="id-pass-main">
+          <div class="id-profile-chip">
+            <div id="workerAvatarBox" class="id-avatar-box">👤</div>
+            <div class="id-profile-text">
+              <div class="id-worker-id" id="displayWorkerName">Awaiting Enrolled Face</div>
+              <div class="id-meta-sub" id="displayWorkerSub">Enroll worker face, then scan same person to unlock</div>
+            </div>
+          </div>
+          <span id="stripLockStatusTag" class="tag-subtle" style="background: var(--color-amber-light); color: var(--color-amber); border-color: var(--color-amber-border);">
+            ⚠️ Locked
+          </span>
+        </div>
+
+        <!-- Two-Step Real Biometric Workflow Buttons -->
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- 1. Enroll / Register Face -->
+          <button type="button" id="openEnrollFaceBtn" class="btn-industrial btn-glass" style="width: 100%; border-color: var(--color-blue-border); font-size: 0.85rem;">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+            📸 1. Enroll Worker Face &amp; Generate QR
+          </button>
+
+          <!-- 2. Scan & Authenticate Same Person -->
+          <button type="button" id="startLiveFaceScanBtn" class="btn-industrial btn-cyan-glow" style="width: 100%; font-size: 0.88rem;">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>
+            👤 2. Scan Face to Verify &amp; Unlock
+          </button>
+
+          <!-- Per-Worker Separate QR Badges & QR Scanner -->
+          <div class="form-grid" style="gap: 8px;">
+            <button type="button" id="openAllWorkerQrBtn" class="btn-industrial btn-glass" style="min-height: 40px; padding: 8px 10px; font-size: 0.78rem; border-color: var(--color-blue-border); color: var(--color-blue);">
+              🪪 Worker QR Badges
+            </button>
+            <button type="button" id="startLiveQrScanBtn" class="btn-industrial btn-glass" style="min-height: 40px; padding: 8px 10px; font-size: 0.78rem;">
+              📷 Scan QR Pass
+            </button>
+          </div>
+        </div>
+
+        <!-- Enrolled Face Gallery Status Chip -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); font-size: 0.72rem;">
+          <span id="enrolledCountText" style="color: var(--text-secondary); font-weight: 700;">
+            📂 Enrolled Faces in DB: <strong style="color: var(--color-blue);" id="dbFaceCount">0</strong>
+          </span>
+          <button type="button" id="clearEnrolledFacesBtn" style="background: none; border: none; color: var(--color-ruby); font-size: 0.7rem; font-weight: 700; cursor: pointer;">
+            🗑️ Clear DB
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Hazard Zone Entry / Exit Logger for Logged-In Worker -->
+      <div class="zone-tracker-box">
+        <div class="card-header-flex">
+          <span class="card-title-text" style="font-size: 0.85rem;" id="zoneTrackerCardTitle">
+            📍 Personal H₂S Zone In/Out Tracker
+          </span>
+          <span id="zoneLiveBadge" class="tag-subtle" style="background: #ECFDF5; color: #059669; border-color: #A7F3D0;">
+            Outside Zone
+          </span>
+        </div>
+
+        <div id="zoneStatusIndicator" class="zone-status-indicator outside-zone">
+          <div>
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary);" id="zoneTimerLabel">Active Exposure Inside Zone:</div>
+            <div style="font-size: 1.15rem; font-weight: 900; font-family: var(--font-mono);" id="zoneTimerClock">00h 00m 00s (Clean Air)</div>
+          </div>
+          <div style="text-align: right; font-size: 0.68rem; color: var(--text-secondary);" id="zoneTimestampMeta">
+            Last Exit: None
+          </div>
+        </div>
+
+        <button type="button" id="zoneToggleBtn" class="btn-zone-toggle btn-zone-enter" style="width: 100%;">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+          <span id="zoneToggleBtnText">🟢 Check-In: Entering H₂S Zone</span>
+        </button>
+      </div>
+
+      <!-- Multi-Worker Fleet Hazard Telemetry Roster -->
+      <div class="industrial-card" id="multiWorkerRosterCard" style="padding: 12px 14px;">
+        <div class="card-header-flex" style="margin-bottom: 2px;">
+          <span class="card-title-text" style="font-size: 0.82rem;">
+            👷 All Workers Hazard Status (Running in Background)
+          </span>
+          <span class="tag-subtle" style="background: var(--color-blue-light); color: var(--color-blue); border-color: var(--color-blue-border); font-size: 0.62rem;">Live Fleet</span>
+        </div>
+        <div id="workerRosterList" class="worker-roster-list">
+          <div style="font-size: 0.72rem; color: var(--text-muted); text-align: center; padding: 10px;">
+            Enroll worker faces above to track multi-worker hazard sessions.
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Duration Selector (Total Shift vs. Active Toxic Zone Duration) -->
+      <div class="industrial-card">
+        <div class="card-header-flex">
+          <span class="card-title-text">
+            ⏱️ Shift & Active Zone Durations
+          </span>
+          <span class="tag-subtle" style="color: var(--color-blue); background: var(--color-blue-light); border-color: var(--color-blue-border);">Dual Telemetry</span>
+        </div>
+
+        <!-- 1. Total Shift Hours -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--border-subtle); padding-bottom: 8px;">
+          <div>
+            <label for="shiftHoursInput" style="margin: 0; font-size: 0.72rem; display: block;">1. Total Shift Duration:</label>
+            <span style="font-size: 0.65rem; color: var(--text-muted);">For 8h OSHA/DGMS regulatory limit</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <input type="number" id="shiftHoursInput" value="8.0" min="0.1" max="24.0" step="0.5" style="width: 75px; height: 36px; min-height: 36px; text-align: center; font-weight: 800; font-family: var(--font-mono); color: var(--color-blue);">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);">hrs</span>
+          </div>
+        </div>
+
+        <!-- 2. Active Zone Exposure Time -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <div>
+            <label for="activeZoneHoursInput" style="margin: 0; font-size: 0.72rem; display: block; color: var(--color-amber);">2. Active Zone Time (Inside Gas Area):</label>
+            <span style="font-size: 0.65rem; color: var(--text-muted);">Automatically computed from zone stopwatch</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <input type="number" id="activeZoneHoursInput" value="8.0" min="0.1" max="24.0" step="0.5" style="width: 75px; height: 36px; min-height: 36px; text-align: center; font-weight: 800; font-family: var(--font-mono); color: var(--color-amber);">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);">hrs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chemical Test Strip Ingestion Bay (Gated until Enrolled Face is Verified) -->
+      <div class="industrial-card">
+        <div class="card-header-flex">
+          <span class="card-title-text">
+            📸 Chemical Test Strip
+          </span>
+          <span class="tag-subtle">Optical Alignment</span>
+        </div>
+
+        <div id="stripScanControls" class="strip-ingestion-bay locked">
+          <svg width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: 0.88rem; font-weight: 800; color: var(--text-secondary);" id="stripDropzoneText">
+              🔒 Verify Enrolled Worker Face to Unlock Camera
+            </span>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">
+              Fixed-geometry multi-patch card alignment
+            </span>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        </div>
+
+        <button type="button" id="demoSampleBtn" class="btn-industrial btn-glass" style="width: 100%; min-height: 44px; font-size: 0.85rem;">
+          ⚡ Load Laboratory Sample Card
+        </button>
+      </div>
+    </main>
+
+    <!-- ==========================================
+         SCREEN 2: MANUAL ALIGNMENT-OVERLAY CAPTURE & SAMPLING
+         ========================================== -->
+    <section id="calibrate-screen" class="screen-view">
+      
+      <!-- Phase A: Live Camera with Horizontal Multi-Patch Alignment Overlay -->
+      <div id="liveAlignmentSection" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+        <div class="camera-alignment-container">
+          <video id="stripVideoFeed" autoplay playsinline muted></video>
+          <canvas id="alignmentOverlayCanvas"></canvas>
+          <div class="alignment-guideline-bar">
+            <span>📐 Align horizontal card to frame</span>
+          </div>
+        </div>
+
+        <button type="button" id="captureStripBtn" class="btn-industrial btn-cyan-glow" style="width: 100%; font-size: 0.95rem;">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+          📸 Capture Aligned Card
+        </button>
+
+        <div class="form-grid">
+          <button type="button" id="liveDemoSampleBtn" class="btn-industrial btn-glass" style="font-size: 0.78rem; min-height: 42px;">
+            ⚡ Demo Strip
+          </button>
+          <label for="fileInput" class="btn-industrial btn-glass" style="font-size: 0.78rem; min-height: 42px; cursor: pointer; text-align: center;">
+            📁 Upload
+          </label>
+        </div>
+      </div>
+
+      <!-- Phase B: Captured Review & Optical Verification View -->
+      <div id="capturedReviewSection" style="display: none; flex-direction: column; gap: 12px; width: 100%;">
+        <div class="canvas-view-container">
+          <canvas id="photoCanvas"></canvas>
+        </div>
+
+        <!-- 5-Channel Optical Patch Readout Cards -->
+        <div class="calibration-readout-grid-5">
+          <div id="readoutWhite" class="cal-patch-card">
+            <div class="cal-patch-header">
+              <span class="pin-indicator-dot dot-w"></span>
+              White
+            </div>
+            <div class="rgb-display-text">--</div>
+            <div class="swatch-mini-bar"></div>
+          </div>
+
+          <div id="readoutGrey" class="cal-patch-card">
+            <div class="cal-patch-header">
+              <span class="pin-indicator-dot dot-g"></span>
+              Grey
+            </div>
+            <div class="rgb-display-text">--</div>
+            <div class="swatch-mini-bar"></div>
+          </div>
+
+          <div id="readoutRed" class="cal-patch-card">
+            <div class="cal-patch-header">
+              <span class="pin-indicator-dot dot-r"></span>
+              Red
+            </div>
+            <div class="rgb-display-text">--</div>
+            <div class="swatch-mini-bar"></div>
+          </div>
+
+          <div id="readoutRefStrip" class="cal-patch-card">
+            <div class="cal-patch-header">
+              <span class="pin-indicator-dot dot-ref"></span>
+              Ref
+            </div>
+            <div class="rgb-display-text">--</div>
+            <div class="swatch-mini-bar"></div>
+          </div>
+
+          <div id="readoutStrip" class="cal-patch-card">
+            <div class="cal-patch-header">
+              <span class="pin-indicator-dot dot-s"></span>
+              Strip
+            </div>
+            <div class="rgb-display-text">--</div>
+            <div class="swatch-mini-bar"></div>
+          </div>
+        </div>
+
+        <div style="text-align: center; font-size: 0.74rem; color: var(--text-secondary); font-weight: 700;" id="stepInstruction">
+          ✓ All 5 zones sampled. Confirm alignment.
+        </div>
+
+        <div class="form-grid" style="margin-top: auto;">
+          <button type="button" id="retakePhotoBtn" class="btn-industrial btn-glass">
+            🔄 Retake
+          </button>
+          <button type="button" id="computeDoseBtn" class="btn-industrial btn-primary-glow">
+            ⚡ Compute Dose →
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================
+         SCREEN 3: TRI-METRIC EXPOSURE ANALYTICS & TWA COCKPIT
+         ========================================== -->
+    <section id="result-screen" class="screen-view">
+      
+      <!-- Tri-Metric Exposure Cockpit Digital Meters -->
+      <div class="tri-metric-cockpit">
+        <!-- Metric 1: Cumulative Shift Dose -->
+        <div class="exposure-gauge-card">
+          <span class="gauge-label">Cumulative Dose</span>
+          <span id="resultDoseVal" class="gauge-digital-val">--.-</span>
+          <span class="gauge-unit">ppm·hr (Total Gas)</span>
+        </div>
+
+        <!-- Metric 2: 8-Hour Full-Shift TWA -->
+        <div class="exposure-gauge-card twa-focus">
+          <span class="gauge-label">8h Shift TWA</span>
+          <span id="resultTwaVal" class="gauge-digital-val" style="color: var(--color-blue);">--.-</span>
+          <span class="gauge-unit" style="color: var(--text-secondary);">ppm (<span id="resultShiftHoursLabel">8.0</span>h shift)</span>
+        </div>
+
+        <!-- Metric 3: Active Task Zone Exposure Concentration -->
+        <div class="exposure-gauge-card zone-focus">
+          <span class="gauge-label">
+            <span>Active Hazard Zone Concentration</span>
+            <span class="tag-subtle" style="background: var(--color-amber-light); color: var(--color-amber); border-color: var(--color-amber-border); font-size: 0.62rem;">In-Zone Exposure</span>
+          </span>
+          <div style="display: flex; align-items: baseline; justify-content: space-between;">
+            <span id="resultZoneConcVal" class="gauge-digital-val" style="color: var(--color-amber);">--.-</span>
+            <span class="gauge-unit" style="color: var(--text-secondary);">ppm (inside gas zone for <strong id="resultActiveHoursLabel" style="color: var(--color-amber);">8.0</strong>h)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Safety Classification Status Banners -->
+      <div class="dual-safety-grid">
+        <div id="resultStatusBadge" class="safety-status-banner status-safe">
+          🟢 8-Hour Full-Shift TWA: Normal Exposure (< 10 ppm)
+        </div>
+        <div id="resultZoneStatusBadge" class="safety-status-banner status-safe">
+          🟢 Active Task Zone Intensity: Safe (< 10 ppm)
+        </div>
+      </div>
+
+      <!-- Interactive Duration Re-Evaluation Sliders on Screen 3 -->
+      <div class="industrial-card" style="padding: 12px 14px;">
+        <div class="card-header-flex" style="margin-bottom: 6px;">
+          <span style="font-size: 0.78rem; font-weight: 800; color: var(--text-primary);">
+            ⏱️ Re-Evaluate for Specific Active Exposure Time:
+          </span>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+          <label for="resultZoneHoursInput" style="margin: 0; font-size: 0.72rem; color: var(--color-amber);">Actual Time in Toxic Area:</label>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <input type="number" id="resultZoneHoursInput" value="8.0" min="0.1" max="24.0" step="0.5" style="width: 65px; height: 34px; min-height: 34px; padding: 4px; text-align: center; font-weight: 800; font-family: var(--font-mono); color: var(--color-amber);">
+            <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 700;">hrs</span>
+          </div>
+        </div>
+
+        <!-- Segmented Active Zone Hours Dial -->
+        <div class="shift-segmented-dial">
+          <button type="button" class="shift-dial-btn result-zone-btn" data-hours="0.5">30m</button>
+          <button type="button" class="shift-dial-btn result-zone-btn" data-hours="1">1h</button>
+          <button type="button" class="shift-dial-btn result-zone-btn" data-hours="2">2h</button>
+          <button type="button" class="shift-dial-btn result-zone-btn" data-hours="4">4h</button>
+          <button type="button" class="shift-dial-btn result-zone-btn active" data-hours="8">8h</button>
+        </div>
+      </div>
+
+      <!-- Colorimetric Chromaticity Comparison -->
+      <div class="color-verification-grid">
+        <div class="color-box-item">
+          <span style="font-size: 0.68rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase;">Raw Strip RGB</span>
+          <div id="rawSwatch" class="color-swatch-box"></div>
+          <span id="rawRgbText" class="rgb-display-text" style="font-size: 0.72rem;">RGB(0, 0, 0)</span>
+        </div>
+        <div class="color-box-item">
+          <span style="font-size: 0.68rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase;">White-Balanced RGB</span>
+          <div id="correctedSwatch" class="color-swatch-box"></div>
+          <span id="correctedRgbText" class="rgb-display-text" style="font-size: 0.72rem;">RGB(0, 0, 0)</span>
+        </div>
+      </div>
+
+      <!-- 511-Point Continuous Hermite Spline Calibration Curve -->
+      <div class="industrial-card" style="padding: 12px;">
+        <div class="card-header-flex" style="margin-bottom: 4px;">
+          <span class="card-title-text" style="font-size: 0.8rem;">
+            📈 Calibration Spline (500+ Points)
+          </span>
+        </div>
+        <div id="resultCurveChartContainer" class="curve-graph-container"></div>
+      </div>
+
+      <button type="button" onclick="switchScreen('dashboard-screen')" class="btn-industrial btn-glass" style="width: 100%; margin-top: auto;">
+        View Exposure Audit History →
+      </button>
+    </section>
+
+    <!-- ==========================================
+         SCREEN 4: AUDIT LOG, WORKER PRIVACY & ADMIN PORTAL
+         ========================================== -->
+    <section id="dashboard-screen" class="screen-view">
+      
+      <!-- Worker Privacy Shield Banner (Default Worker Mode) -->
+      <div id="workerPrivacyBanner" class="banner-role-privacy">
+        <div>
+          <strong>🔒 Privacy Shield:</strong> <strong id="privacyWorkerIdText" style="color: var(--color-blue);">Awaiting Enrolled Face</strong>
+        </div>
+        <button type="button" id="dashboardAdminUnlockBtn" onclick="openAdminLoginModal()" class="btn-industrial btn-cyan-glow" style="padding: 4px 10px; font-size: 0.72rem; min-height: 32px;">
+          🛡️ Unlock
+        </button>
+      </div>
+
+      <!-- Safety Admin Master Banner (Admin Mode) -->
+      <div id="adminMasterBanner" class="banner-role-admin" style="display: none;">
+        <div>
+          <strong>🛡️ Safety Admin Portal</strong>
+        </div>
+        <button type="button" id="exitAdminModeBtn" onclick="exitAdminMode()" class="btn-industrial btn-glass" style="padding: 4px 10px; font-size: 0.72rem; min-height: 32px; color: var(--color-ruby); border-color: var(--color-ruby-border);">
+          🚪 Exit
+        </button>
+      </div>
+
+      <!-- IoT Cloud Storage & Plant Control Room Card -->
+      <div class="industrial-card" style="padding: 12px 14px; border-color: var(--color-blue-border);">
+        <div class="card-header-flex">
+          <span class="card-title-text" style="font-size: 0.84rem;">
+            ☁️ IoT Cloud Storage & Control Room
+          </span>
+          <span id="cloudBadgeTag" class="tag-subtle" style="background: var(--color-emerald-light); color: var(--color-emerald); border-color: var(--color-emerald-border); font-size: 0.64rem;">
+            ● Connected
+          </span>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: var(--text-secondary); background: var(--bg-surface-subtle); padding: 7px 10px; border-radius: var(--radius-xs);">
+          <span>Channel / DB: <strong id="cloudChannelDisplay" style="font-family: var(--font-mono); color: var(--color-blue);">kec-h2s-plant-01</strong></span>
+          <span>Outbox: <strong id="cloudOutboxCount" style="font-family: var(--font-mono); color: var(--color-amber);">0</strong></span>
+        </div>
+
+        <div class="form-grid" style="gap: 8px;">
+          <button type="button" id="cloudPullNowBtn" class="btn-industrial btn-cyan-glow" style="min-height: 38px; padding: 8px 10px; font-size: 0.76rem;">
+            ☁️ Fetch Cloud Feed
+          </button>
+          <button type="button" id="cloudFlushOutboxBtn" class="btn-industrial btn-glass" style="min-height: 38px; padding: 8px 10px; font-size: 0.76rem;">
+            📤 Push Outbox (<span id="cloudFlushCount">0</span>)
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px;">
+          <label style="display: flex; align-items: center; gap: 6px; text-transform: none; font-size: 0.72rem; cursor: pointer;">
+            <input type="checkbox" id="cloudAutoPollToggle" style="width: 15px; height: 15px; accent-color: var(--color-blue);">
+            <span>📡 Live Control Room Auto-Sync (5s)</span>
+          </label>
+          <button type="button" id="dashCloudConfigBtn" style="background: none; border: none; color: var(--color-blue); font-size: 0.72rem; font-weight: 800; cursor: pointer; text-decoration: underline;">
+            ⚙️ Cloud Setup
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Analytics Counters -->
+      <div class="kpi-analytics-grid">
+        <div class="kpi-card">
+          <div id="statTotal" class="kpi-val">0</div>
+          <div id="statTotalLabel" class="kpi-lbl">Shifts</div>
+        </div>
+        <div class="kpi-card">
+          <div id="statNormal" class="kpi-val" style="color: var(--color-emerald);">0</div>
+          <div class="kpi-lbl">Safe</div>
+        </div>
+        <div class="kpi-card">
+          <div id="statElevatedHigh" class="kpi-val" style="color: var(--color-ruby);">0</div>
+          <div class="kpi-lbl">Alerts</div>
+        </div>
+      </div>
+
+      <!-- Live Search Box -->
+      <input type="text" id="logSearchInput" placeholder="🔍 Search records by Worker ID, Date, or Status...">
+
+      <!-- Audit Table -->
+      <div class="audit-table-wrapper">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Worker ID</th>
+              <th>Date</th>
+              <th>Shift / Active</th>
+              <th>Dose</th>
+              <th>8h TWA</th>
+              <th>Zone Conc</th>
+              <th>Cloud</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Master Export Actions -->
+      <div class="form-grid" style="margin-top: auto;">
+        <button type="button" id="exportCsvBtn" class="btn-industrial btn-primary-glow" style="flex: 1;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span id="exportCsvBtnText">Export CSV</span>
+        </button>
+        <button type="button" id="clearLogBtn" class="btn-industrial btn-glass" style="display: none; color: var(--color-ruby); border-color: var(--color-ruby-border);">
+          Clear DB
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         Native Bottom Navigation Bar (Material 3)
+         ========================================== -->
+    <nav class="bottom-app-nav">
+      <button class="nav-tab-item active" data-screen="scan-screen">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        <span>Pass</span>
+        <div class="nav-active-pill"></div>
+      </button>
+      <button class="nav-tab-item" data-screen="calibrate-screen">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+        <span>Scan</span>
+        <div class="nav-active-pill"></div>
+      </button>
+      <button class="nav-tab-item" data-screen="result-screen">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <span>Results</span>
+        <div class="nav-active-pill"></div>
+      </button>
+      <button class="nav-tab-item" data-screen="dashboard-screen">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <span>Logs</span>
+        <div class="nav-active-pill"></div>
+      </button>
+    </nav>
+  </div>
+
+  <!-- LIVE REAL BIOMETRIC FACE SCANNER MODAL -->
+  <div id="liveFaceModal" class="modal-glass-backdrop" style="display: none;">
+    <div class="modal-industrial-box">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--color-blue);">
+          👤 Biometric Face Verification
+        </h3>
+        <button type="button" id="closeLiveFaceBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      </div>
+
+      <div class="face-biometric-viewport">
+        <video id="faceVideoFeed" playsinline autoplay muted></video>
+        <canvas id="faceCaptureHelperCanvas" style="display: none;"></canvas>
+        <div class="face-scan-overlay">
+          <div id="verifyFaceReticle" class="face-reticle-oval">
+            <div class="face-scan-laser"></div>
+          </div>
+          <div id="verifyLiveQualityPill" class="face-quality-pill">Initializing camera...</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--text-secondary);">
+          <span id="faceScanStatusMsg">Align your face inside the oval reticle...</span>
+          <span id="faceConfidenceVal" style="font-family: var(--font-mono); color: var(--color-blue); font-weight: 800;">--</span>
+        </div>
+        <div class="face-confidence-bar-wrap">
+          <div id="faceConfidenceFill" class="face-confidence-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Real Verification Action -->
+      <button type="button" id="faceCaptureVerifyBtn" class="btn-industrial btn-cyan-glow" style="width: 100%; min-height: 46px; font-size: 0.92rem;">
+        🔍 Scan & Verify My Face
+      </button>
+    </div>
+  </div>
+
+  <!-- WORKER REAL FACE ENROLLMENT MODAL -->
+  <div id="enrollFaceModal" class="modal-glass-backdrop" style="display: none;">
+    <div class="modal-industrial-box">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--color-emerald);">
+          📸 1. Enroll Worker Face ID
+        </h3>
+        <button type="button" id="closeEnrollModalBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      </div>
+
+      <p style="font-size: 0.74rem; color: var(--text-secondary);">
+        Center your face inside the oval reticle in even lighting, enter worker details, and tap Capture.
+      </p>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="enrollWorkerIdInput">Worker ID:</label>
+          <input type="text" id="enrollWorkerIdInput" value="EMP-101" placeholder="e.g. EMP-101">
+        </div>
+        <div class="form-field">
+          <label for="enrollWorkerNameInput">Worker Name:</label>
+          <input type="text" id="enrollWorkerNameInput" value="Praveen" placeholder="e.g. Praveen">
+        </div>
+      </div>
+
+      <div class="face-biometric-viewport" style="height: 230px;">
+        <video id="enrollVideoFeed" playsinline autoplay muted></video>
+        <canvas id="enrollCaptureCanvas" style="display: none;"></canvas>
+        <div class="face-scan-overlay">
+          <div id="enrollFaceReticle" class="face-reticle-oval" style="width: 145px; height: 185px;">
+            <div class="face-scan-laser"></div>
+          </div>
+          <div id="enrollLiveQualityPill" class="face-quality-pill">Initializing camera...</div>
+        </div>
+      </div>
+
+      <button type="button" id="saveEnrollFaceBtn" class="btn-industrial btn-primary-glow" style="width: 100%; min-height: 44px; font-size: 0.88rem;">
+        💾 Capture & Save Face Biometric
+      </button>
+    </div>
+  </div>
+
+  <!-- IOT CLOUD STORAGE SETTINGS MODAL -->
+  <div id="cloudConfigModal" class="modal-glass-backdrop" style="display: none;">
+    <div class="modal-industrial-box">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--color-blue);">
+          ☁️ IoT Cloud Storage Setup
+        </h3>
+        <button type="button" id="closeCloudConfigBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      </div>
+
+      <p style="font-size: 0.74rem; color: var(--text-secondary);">
+        Every strip scan and zone entry/exit is buffered offline (Store-and-Forward) and synced to Cloud Storage when online.
+      </p>
+
+      <div class="form-field">
+        <label for="cloudProviderSelect">Cloud Storage Backend:</label>
+        <select id="cloudProviderSelect" style="background: #FFFFFF; border: 1.5px solid var(--border-medium); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px; font-size: 0.88rem; font-family: var(--font-sans); color: var(--text-primary);">
+          <option value="ntfy">Zero-Config Live Cloud Stream (ntfy.sh HTTPS)</option>
+          <option value="firebase">Firebase Realtime DB / Custom REST JSON URL</option>
+        </select>
+      </div>
+
+      <div id="cloudChannelField" class="form-field">
+        <label for="cloudChannelInput">Plant Channel ID (Use same ID on Control Room PC):</label>
+        <input type="text" id="cloudChannelInput" value="kec-h2s-plant-01" placeholder="e.g. kec-h2s-plant-01">
+      </div>
+
+      <div id="cloudCustomUrlField" class="form-field" style="display: none;">
+        <label for="cloudCustomUrlInput">Firebase DB / Webhook URL (.json):</label>
+        <input type="text" id="cloudCustomUrlInput" placeholder="https://your-app.firebaseio.com/h2s_logs.json">
+      </div>
+
+      <div style="font-size: 0.7rem; background: var(--color-blue-light); border: 1px solid var(--color-blue-border); border-radius: var(--radius-xs); padding: 8px 10px; color: #1E40AF;">
+        <strong>Edge Gateway ID:</strong> <span id="cloudDeviceIdLabel" style="font-family: var(--font-mono);">EDGE-GW</span><br>
+        <strong>Live Feed Viewer:</strong> <a id="cloudExternalViewerLink" href="https://ntfy.sh/kec-h2s-plant-01" target="_blank" rel="noopener" style="color: var(--color-blue); font-weight: 700;">Open Cloud Stream in Browser ↗</a>
+      </div>
+
+      <div class="form-grid">
+        <button type="button" id="cancelCloudConfigBtn" class="btn-industrial btn-glass" style="font-size: 0.82rem;">
+          Cancel
+        </button>
+        <button type="button" id="saveCloudConfigBtn" class="btn-industrial btn-cyan-glow" style="font-size: 0.82rem;">
+          💾 Save & Connect
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN AUTHENTICATION SECURITY MODAL -->
+  <div id="adminLoginModal" class="modal-glass-backdrop" style="display: none;">
+    <div class="modal-industrial-box">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--color-emerald);">
+          🛡️ Safety Officer Admin
+        </h3>
+        <button type="button" id="closeAdminModalBtn" onclick="closeAdminModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      </div>
+
+      <p style="font-size: 0.78rem; color: var(--text-secondary);">
+        Enter Safety Officer PIN to unlock master database.
+      </p>
+
+      <div class="form-field">
+        <label for="adminPinInput">Admin PIN:</label>
+        <input type="password" id="adminPinInput" placeholder="••••••••" style="text-align: center; font-size: 1.1rem; font-weight: 800; font-family: var(--font-mono); letter-spacing: 0.1em;">
+      </div>
+
+      <div id="adminPinErrorMsg" style="display: none; color: var(--color-ruby); font-size: 0.78rem; font-weight: 700; text-align: center;">
+        ❌ Access Denied: Invalid Security PIN.
+      </div>
+
+      <div class="form-grid">
+        <button type="button" onclick="closeAdminModal()" class="btn-industrial btn-glass" style="font-size: 0.82rem;">
+          Cancel
+        </button>
+        <button type="button" id="submitAdminPinBtn" onclick="handleAdminPinSubmit()" class="btn-industrial btn-cyan-glow" style="font-size: 0.82rem;">
+          🔓 Unlock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKER SEPARATE QR BADGE GENERATOR & DIRECTORY MODAL -->
+  <div id="workerQrModal" class="modal-glass-backdrop" style="display: none;">
+    <div class="modal-industrial-box" style="text-align: center;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--color-blue);">
+          🪪 Worker Unique QR Pass
+        </h3>
+        <button type="button" id="closeWorkerQrModalBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      </div>
+
+      <!-- Worker Selector Pills to switch between each worker's separate QR -->
+      <div id="qrWorkerSelectorRow" style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;"></div>
+
+      <div id="workerQrCardPreview" style="background: #F8FAFC; border: 1.5px solid var(--color-blue-border); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+        <div id="qrBadgeAvatar" class="id-avatar-box" style="width: 44px; height: 44px;">👤</div>
+        <div style="font-weight: 900; font-size: 1rem; color: var(--text-primary); font-family: var(--font-mono);" id="qrBadgeWorkerTitle">EMP-101 • Worker</div>
+        <div id="workerQrContainer" style="background: #FFFFFF; padding: 10px; border-radius: 12px; border: 2px solid var(--color-blue); display: flex; align-items: center; justify-content: center; min-width: 196px; min-height: 196px;"></div>
+        <div id="qrBadgeTokenSub" style="font-size: 0.68rem; color: var(--text-secondary); font-family: var(--font-mono);">Token: --</div>
+      </div>
+
+      <div class="form-grid">
+        <button type="button" id="downloadWorkerQrBtn" class="btn-industrial btn-primary-glow" style="font-size: 0.8rem;">
+          📥 Download PNG
+        </button>
+        <button type="button" id="enrollAnotherForQrBtn" class="btn-industrial btn-glass" style="font-size: 0.8rem;">
+          ➕ Enroll New
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE WORKER QR SCANNER MODAL -->
+  <div id="liveQrScanModal" class="modal-glass-backdrop" style="display: none;">
+    <div class="modal-industrial-box">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--color-blue);">
+          📷 Scan Worker QR Badge
+        </h3>
+        <button type="button" id="closeLiveQrScanBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      </div>
+
+      <p style="font-size: 0.74rem; color: var(--text-secondary);">
+        Point the camera at any enrolled worker's unique QR badge to authenticate and load their session.
+      </p>
+
+      <div class="camera-alignment-container" style="height: 240px;">
+        <video id="qrVideoFeed" playsinline autoplay muted style="width: 100%; height: 100%; object-fit: cover;"></video>
+        <canvas id="qrScanCanvas" style="display: none;"></canvas>
+        <div class="alignment-guideline-bar">
+          <span id="qrScanStatusText">🔍 Searching for Worker QR Code...</span>
+        </div>
+      </div>
+
+      <button type="button" id="cancelLiveQrScanBtn" class="btn-industrial btn-glass" style="width: 100%; min-height: 42px; font-size: 0.84rem;">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <script src="qrcode.min.js"></script>
+  <script src="jsqr.js"></script>
+  <script src="calibration.js?v=20.0"></script>
+  <script src="script.js?v=20.0"></script>
+
+  <!-- Service Worker Registration for 100% Offline Capability -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => console.log('[H2S PWA] Offline Service Worker Ready:', reg.scope))
+          .catch((err) => console.warn('[H2S PWA] Service Worker registration failed:', err));
+      });
+    }
+  </script>
+</body>
+</html>

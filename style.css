@@ -1,0 +1,1313 @@
+/* ==========================================================================
+   H2S Industrial Dose Reader Pro — Native Mobile App Interface
+   Mobile-First Material 3 / Modern iOS Aesthetic
+   Includes Real Multi-Worker Background Hazard Timers & Biometric Matching
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+:root {
+  /* Surface & Background Tokens */
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F1F5F9;
+  --bg-surface-elevated: #FFFFFF;
+  
+  --border-subtle: #E2E8F0;
+  --border-medium: #CBD5E1;
+  --border-focus: #2563EB;
+
+  /* Text Hierarchy */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+
+  /* Theme Accents */
+  --color-primary: #0F172A;
+  --color-primary-active: #1E293B;
+
+  --color-blue: #2563EB;
+  --color-blue-light: #EFF6FF;
+  --color-blue-border: #BFDBFE;
+
+  --color-amber: #D97706;
+  --color-amber-light: #FEF3C7;
+  --color-amber-border: #FDE68A;
+
+  --color-emerald: #059669;
+  --color-emerald-light: #ECFDF5;
+  --color-emerald-border: #A7F3D0;
+
+  --color-ruby: #DC2626;
+  --color-ruby-light: #FEF2F2;
+  --color-ruby-border: #FECACA;
+
+  --color-cyan: #06B6D4;
+  --color-purple: #8B5CF6;
+  --color-rose: #F43F5E;
+
+  /* Fonts */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Monaco, Consolas, monospace;
+
+  /* Radii & Shadows */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --shadow-nav: 0 -4px 20px rgba(15, 23, 42, 0.08), 0 -1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-float: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, textarea, select {
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  background-color: #0F172A;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+}
+
+/* App Viewport Container */
+.app-wrapper {
+  width: 100%;
+  max-width: 500px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-app);
+  position: relative;
+  box-shadow: var(--shadow-float);
+}
+
+@media (min-width: 501px) {
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px 0;
+    background: #0B1120;
+  }
+  .app-wrapper {
+    height: 94vh;
+    max-height: 900px;
+    border-radius: 36px;
+    border: 8px solid #1E293B;
+    overflow: hidden;
+  }
+}
+
+/* ==========================================================================
+   Native Mobile Appbar (Header)
+   ========================================================================== */
+.app-header {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.brand-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-info h1 {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
+}
+
+.brand-badge {
+  background: var(--color-blue-light);
+  color: var(--color-blue);
+  border: 1px solid var(--color-blue-border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.brand-info .sub {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-indicator-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.1s ease;
+}
+
+.role-indicator-pill:active {
+  transform: scale(0.95);
+}
+
+.role-pill-worker {
+  background: var(--color-blue-light);
+  color: var(--color-blue);
+  border-color: var(--color-blue-border);
+}
+
+.role-pill-admin {
+  background: var(--color-emerald-light);
+  color: var(--color-emerald);
+  border-color: var(--color-emerald-border);
+}
+
+.btn-header-tool {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 6px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.1s ease;
+}
+
+.btn-header-tool:active {
+  transform: scale(0.95);
+  background: var(--border-subtle);
+}
+
+/* ==========================================================================
+   Native Bottom Navigation Bar
+   ========================================================================== */
+.bottom-app-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 500px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 8px max(10px, env(safe-area-inset-bottom)) 8px;
+  z-index: 60;
+  box-shadow: var(--shadow-nav);
+}
+
+.nav-tab-item {
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.15s ease;
+}
+
+.nav-tab-item svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+  transition: transform 0.15s ease;
+}
+
+.nav-tab-item:active {
+  transform: scale(0.92);
+}
+
+.nav-tab-item.active {
+  color: var(--color-blue);
+  font-weight: 800;
+}
+
+.nav-tab-item.active svg {
+  transform: translateY(-2px);
+  stroke: var(--color-blue);
+}
+
+.nav-active-pill {
+  width: 20px;
+  height: 3px;
+  background: transparent;
+  border-radius: var(--radius-full);
+  margin-top: 1px;
+}
+
+.nav-tab-item.active .nav-active-pill {
+  background: var(--color-blue);
+}
+
+/* ==========================================================================
+   Mobile Screen Views & Native Scrolling
+   ========================================================================== */
+.screen-view {
+  display: none;
+  padding: 16px;
+  padding-bottom: 96px;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screen-view.active {
+  display: flex;
+  animation: mobileScreenFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes mobileScreenFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Native Mobile Cards
+   ========================================================================== */
+.industrial-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-header-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title-text {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: -0.01em;
+}
+
+.tag-subtle {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+/* Digital Worker Pass Card (with Biometric Face Avatar) */
+.digital-id-pass {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--color-blue-border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.id-pass-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.id-profile-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.id-avatar-box {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  background: var(--color-blue-light);
+  border: 1.5px solid var(--color-blue-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  color: var(--color-blue);
+  overflow: hidden;
+  position: relative;
+}
+
+.id-avatar-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.id-avatar-box.verified {
+  background: var(--color-emerald-light);
+  border-color: var(--color-emerald-border);
+  color: var(--color-emerald);
+}
+
+.id-profile-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.id-worker-id {
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.id-meta-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Multi-Worker Zone Telemetry Roster
+   ========================================================================== */
+.worker-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.worker-roster-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.76rem;
+}
+
+.worker-roster-item.active-hazard {
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+.roster-worker-name {
+  font-weight: 800;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.roster-timer-text {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+
+/* ==========================================================================
+   Zone In/Out Tracker & Dual-Time Telemetry Cards
+   ========================================================================== */
+.zone-tracker-box {
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.zone-status-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.zone-status-indicator.inside-zone {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #DC2626;
+}
+
+.zone-status-indicator.outside-zone {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  color: #059669;
+}
+
+.btn-zone-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--font-sans);
+}
+
+.btn-zone-enter {
+  background: #DC2626;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+}
+
+.btn-zone-enter:active {
+  background: #B91C1C;
+  transform: scale(0.97);
+}
+
+.btn-zone-exit {
+  background: #059669;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+}
+
+.btn-zone-exit:active {
+  background: #047857;
+  transform: scale(0.97);
+}
+
+/* Shift Segmented Control Pills */
+.shift-segmented-dial {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--bg-surface-subtle);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  gap: 3px;
+}
+
+.shift-dial-btn {
+  background: transparent;
+  border: none;
+  padding: 9px 2px;
+  border-radius: var(--radius-xs);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+
+.shift-dial-btn:active {
+  transform: scale(0.95);
+}
+
+.shift-dial-btn.active {
+  background: #FFFFFF;
+  color: var(--color-blue);
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Strip Ingestion Bay */
+.strip-ingestion-bay {
+  border: 2px dashed var(--border-medium);
+  border-radius: var(--radius-md);
+  padding: 22px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--bg-surface-subtle);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.strip-ingestion-bay:active {
+  transform: scale(0.98);
+  border-color: var(--color-blue);
+  background: var(--color-blue-light);
+}
+
+.strip-ingestion-bay.locked {
+  opacity: 0.65;
+}
+
+/* ==========================================
+   Native Action Buttons
+   ========================================== */
+.btn-industrial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 18px;
+  min-height: 48px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+  text-decoration: none;
+  font-family: var(--font-sans);
+}
+
+.btn-industrial:active {
+  transform: scale(0.97);
+}
+
+.btn-primary-glow {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+
+.btn-primary-glow:active {
+  background: var(--color-primary-active);
+}
+
+.btn-cyan-glow {
+  background: var(--color-blue);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+}
+
+.btn-cyan-glow:active {
+  background: #1D4ED8;
+}
+
+.btn-glass {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-glass:active {
+  background: var(--bg-surface-subtle);
+  border-color: var(--border-medium);
+}
+
+/* ==========================================================================
+   Form Controls
+   ========================================================================== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+input[type="date"] {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="password"]:focus,
+input[type="date"]:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* ==========================================================================
+   Screen 2: Mobile Camera Alignment & 5-Zone Readout
+   ========================================================================== */
+.camera-alignment-container {
+  position: relative;
+  width: 100%;
+  height: 320px;
+  background: #000000;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: var(--shadow-card);
+}
+
+#stripVideoFeed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#alignmentOverlayCanvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.alignment-guideline-bar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+  z-index: 15;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.canvas-view-container {
+  position: relative;
+  width: 100%;
+  background: #0F172A;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 240px;
+  box-shadow: var(--shadow-card);
+}
+
+#photoCanvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* 5-Zone Readout Cards Grid */
+.calibration-readout-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.cal-patch-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 6px 2px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-patch-header {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-secondary);
+}
+
+.pin-indicator-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.dot-w { background-color: var(--color-cyan); }
+.dot-g { background-color: var(--color-purple); }
+.dot-r { background-color: var(--color-rose); }
+.dot-ref { background-color: var(--color-emerald); }
+.dot-s { background-color: var(--color-amber); }
+
+.rgb-display-text {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.swatch-mini-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border-subtle);
+  background: #E2E8F0;
+}
+
+/* ==========================================================================
+   Screen 3: Tri-Metric Exposure Cockpit
+   ========================================================================== */
+.tri-metric-cockpit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.exposure-gauge-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: var(--shadow-sm);
+}
+
+.exposure-gauge-card.twa-focus {
+  border-color: var(--color-blue-border);
+  background: #F8FAFC;
+}
+
+.exposure-gauge-card.zone-focus {
+  border-color: var(--color-amber-border);
+  background: #FFFDF7;
+  grid-column: span 2;
+}
+
+.gauge-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gauge-digital-val {
+  font-size: 2.1rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-family: var(--font-mono);
+  letter-spacing: -0.03em;
+  margin: 2px 0;
+}
+
+.gauge-unit {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-blue);
+}
+
+/* Dual Safety Classification Status Banners */
+.dual-safety-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.safety-status-banner {
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.status-safe {
+  background: var(--color-emerald-light);
+  color: var(--color-emerald);
+  border: 1px solid var(--color-emerald-border);
+}
+
+.status-warn {
+  background: var(--color-amber-light);
+  color: var(--color-amber);
+  border: 1px solid var(--color-amber-border);
+}
+
+.status-danger {
+  background: var(--color-ruby-light);
+  color: var(--color-ruby);
+  border: 1px solid var(--color-ruby-border);
+}
+
+/* Colorimetric Verification Grid */
+.color-verification-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.color-box-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.color-swatch-box {
+  width: 100%;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border-medium);
+}
+
+.curve-graph-container {
+  width: 100%;
+  height: 140px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.curve-graph-container svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ==========================================================================
+   Screen 4: Audit & Privacy Logs
+   ========================================================================== */
+.banner-role-privacy {
+  background: var(--color-blue-light);
+  border: 1px solid var(--color-blue-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #1E40AF;
+  font-size: 0.8rem;
+}
+
+.banner-role-admin {
+  background: var(--color-emerald-light);
+  border: 1px solid var(--color-emerald-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #065F46;
+  font-size: 0.8rem;
+}
+
+.kpi-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 6px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-val {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.kpi-lbl {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.audit-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  text-align: left;
+}
+
+.audit-table th {
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  padding: 10px 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.audit-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.audit-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* ==========================================================================
+   Biometric Face Scanner & Modals
+   ========================================================================== */
+.modal-glass-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 16px;
+}
+
+.modal-industrial-box {
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  max-width: 420px;
+  width: 100%;
+  padding: 20px;
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Biometric Face Viewport HUD */
+.face-biometric-viewport {
+  position: relative;
+  width: 100%;
+  height: 270px;
+  margin: 4px auto;
+  background: #000000;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 2px solid var(--border-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#faceVideoFeed, #enrollVideoFeed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* Mirror for natural selfie view */
+}
+
+.face-scan-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.face-reticle-oval {
+  width: 170px;
+  height: 220px;
+  border: 2.5px solid #38BDF8;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.45);
+  position: relative;
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+.face-scan-laser {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #38BDF8, #06B6D4, transparent);
+  box-shadow: 0 0 8px #38BDF8;
+  animation: laserScan 2.2s infinite ease-in-out;
+}
+
+@keyframes laserScan {
+  0% { top: 10%; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { top: 90%; opacity: 0; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { border-color: #38BDF8; box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.3); }
+  50% { border-color: #06B6D4; box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.45), 0 0 18px rgba(6, 182, 212, 0.5); }
+}
+
+/* Match Confidence Meter */
+.face-confidence-bar-wrap {
+  width: 100%;
+  background: #E2E8F0;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.face-confidence-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38BDF8, #059669);
+  transition: width 0.2s ease;
+}
+
+/* Face Readiness Pill inside Camera Reticle */
+.face-quality-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.85);
+  color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.face-quality-pill.ready {
+  background: rgba(5, 150, 105, 0.9);
+  border-color: #34D399;
+}
+
+.face-quality-pill.warn {
+  background: rgba(217, 119, 6, 0.92);
+  border-color: #FBBF24;
+}
+
+/* ==========================================================================
+   IoT Edge-to-Cloud Status Bar & Sync Badges
+   ========================================================================== */
+.iot-cloud-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--color-blue-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.iot-cloud-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.iot-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.iot-dot.dot-online {
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.iot-dot.dot-offline {
+  background: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+}
+
+.iot-dot.dot-syncing {
+  background: #2563EB;
+  animation: pulseDot 1s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.6; }
+}
+
+.btn-iot-mini {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 5px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-iot-mini:active {
+  transform: scale(0.95);
+  background: var(--border-subtle);
+}
+
+.sync-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: var(--radius-full);
+  display: inline-block;
+}
+
+.sync-badge-synced {
+  background: var(--color-emerald-light);
+  color: var(--color-emerald);
+  border: 1px solid var(--color-emerald-border);
+}
+
+.sync-badge-queued {
+  background: var(--color-amber-light);
+  color: var(--color-amber);
+  border: 1px solid var(--color-amber-border);
+}
+
+.sync-badge-local {
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
